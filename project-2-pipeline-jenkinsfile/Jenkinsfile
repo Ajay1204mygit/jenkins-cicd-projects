@@ -52,7 +52,8 @@ pipeline {
               echo "App not found -> Starting..."
               pm2 start index.js --name "${PM2_APP_NAME}"
             fi
-
+             const PORT = process.env.PORT || 3001;
+             app.listen(PORT, "0.0.0.0", () => console.log(`Listening on ${PORT}`));
             pm2 save
           '''
         }
