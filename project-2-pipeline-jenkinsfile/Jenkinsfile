@@ -2,10 +2,10 @@ pipeline {
   agent any
 
   environment {
-    PROJECT_DIR = "project-2-pipeline-jenkinsfile"
-    PM2_APP_NAME = "project-2-app"
-    PORT = "3001"
-    EMAIL_TO = "ajaysubramani10@gmail.com"
+    PROJECT_DIR = 'project-2-pipeline-jenkinsfile'
+    PM2_APP_NAME = 'project-2-app'
+    PORT = '3001'
+    EMAIL_TO = 'ajaysubramani10@gmail.com'
   }
 
   stages {
@@ -23,7 +23,13 @@ pipeline {
     stage('Install Dependencies') {
       steps {
         dir("${PROJECT_DIR}") {
-          sh 'npm install'
+          sh '''
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+          '''
         }
       }
     }
@@ -37,22 +43,20 @@ pipeline {
     }
 
     stage('Deploy with PM2') {
-      when {
-        expression { currentBuild.currentResult == 'SUCCESS' }
-      }
       steps {
         dir("${PROJECT_DIR}") {
           sh '''
-            export PATH=$PATH:/usr/local/bin
+            set -eu
+            export PATH="$PATH:/usr/local/bin"
+
             echo "Deploying app using PM2..."
 
-            if pm2 list | grep -q "${PM2_APP_NAME}"; then
-              echo "App exists -> Restarting..."
-              pm2 restart "${PM2_APP_NAME}"
+            if pm2 describe "$PM2_APP_NAME" >/dev/null 2>&1; then
+              pm2 restart "$PM2_APP_NAME" --update-env
             else
-              echo "App not found -> Starting..."
-              pm2 start index.js --name "${PM2_APP_NAME}"
+              pm2 start index.js --name "$PM2_APP_NAME" --time
             fi
+
             pm2 save
             pm2 status
           '''
@@ -65,10 +69,17 @@ pipeline {
     always {
       script {
         def buildStatus = currentBuild.currentResult ?: 'UNKNOWN'
+
         mail(
-          to: "${EMAIL_TO}",
+          to: env.EMAIL_TO,
           subject: "Jenkins Build ${buildStatus}: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-          body: """Build Notification\n\nJob: ${env.JOB_NAME}\nBuild: #${env.BUILD_NUMBER}\nBranch: ${env.GIT_BRANCH}\nStatus: ${buildStatus}\nURL: ${env.BUILD_URL}"""
+          body: """Build Notification
+
+Job: ${env.JOB_NAME}
+Build: #${env.BUILD_NUMBER}
+Branch: ${env.GIT_BRANCH}
+Status: ${buildStatus}
+URL: ${env.BUILD_URL}"""
         )
       }
     }
