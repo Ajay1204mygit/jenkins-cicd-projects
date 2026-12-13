@@ -3,7 +3,7 @@ pipeline {
 
   environment {
     PROJECT_DIR = "project-3-cicd-docker-deploy"
-    IMAGE_NAME = "Ajay1204mygit/project-3-pipeline-docker-b5"
+    IMAGE_NAME = "ajaymaha/project-3-pipeline-docker-b5"
     IMAGE_TAG = "${BUILD_NUMBER}"
     CONTAINER_NAME = "project-3-pipeline-docker-b5"
     EMAIL_TO = "ajaysubramani10@gmail.com"
